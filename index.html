@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Smoke Counter</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background: #0f172a; color: white; font-family: 'Inter', sans-serif; }
+        .glass { background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.05); }
+        .smoke-glow { box-shadow: 0 0 20px rgba(244, 63, 94, 0.2); }
+        .btn-active:active { transform: scale(0.92); }
+    </style>
+</head>
+<body class="p-6 min-h-screen flex flex-col items-center justify-center">
+
+    <header class="mb-10 text-center">
+        <h1 class="text-3xl font-black italic tracking-tighter text-rose-500">SMOKE TRACKER</h1>
+        <p id="currentDate" class="text-[10px] font-bold text-slate-500 uppercase tracking-[3px] mt-2"></p>
+    </header>
+
+    <div class="glass w-full max-w-xs rounded-[50px] p-10 text-center smoke-glow mb-8">
+        <span class="block text-[10px] font-black uppercase text-slate-400 mb-2 tracking-widest">Fumados Hoje</span>
+        <div id="counter" class="text-8xl font-black italic leading-none text-white">0</div>
+    </div>
+
+    <div class="w-full max-w-xs space-y-4">
+        <button onclick="addCigarette()" class="btn-active w-full bg-rose-600 hover:bg-rose-500 py-6 rounded-[30px] text-2xl font-black italic shadow-lg flex items-center justify-center gap-3">
+            <span>+1 CIGARRO</span>
+            <span class="text-3xl">🚬</span>
+        </button>
+
+        <div class="flex gap-4">
+            <button onclick="removeCigarette()" class="btn-active flex-1 bg-slate-800 py-4 rounded-2xl text-xs font-bold uppercase text-slate-400">
+                Remover Erro (-1)
+            </button>
+            <button onclick="resetDay()" class="btn-active flex-1 bg-slate-800 py-4 rounded-2xl text-xs font-bold uppercase text-rose-900">
+                Zerar Dia
+            </button>
+        </div>
+    </div>
+
+    <div class="mt-12 w-full max-w-xs">
+        <h3 class="text-[10px] font-black uppercase text-slate-500 mb-4 tracking-widest px-2">Últimos 3 Dias</h3>
+        <div id="history" class="space-y-2">
+            </div>
+    </div>
+
+    <script>
+        let count = 0;
+        const today = new Date().toLocaleDateString('pt-PT');
+
+        // Inicializar aplicação
+        window.onload = () => {
+            document.getElementById('currentDate').innerText = today;
+            loadData();
+            updateHistory();
+        };
+
+        function addCigarette() {
+            count++;
+            saveAndRefresh();
+            // Feedback vibratório se disponível no tlm
+            if (navigator.vibrate) navigator.vibrate(50);
+        }
+
+        function removeCigarette() {
+            if (count > 0) {
+                count--;
+                saveAndRefresh();
+            }
+        }
+
+        function resetDay() {
+            if (confirm("Tens a certeza que queres zerar o dia de hoje?")) {
+                count = 0;
+                saveAndRefresh();
+            }
+        }
+
+        function saveAndRefresh() {
+            // Guardar no LocalStorage
+            const data = JSON.parse(localStorage.getItem('smokeHistory') || '{}');
+            data[today] = count;
+            localStorage.setItem('smokeHistory', JSON.stringify(data));
+            
+            // Atualizar UI
+            document.getElementById('counter').innerText = count;
+            updateHistory();
+        }
+
+        function loadData() {
+            const data = JSON.parse(localStorage.getItem('smokeHistory') || '{}');
+            count = data[today] || 0;
+            document.getElementById('counter').innerText = count;
+        }
+
+        function updateHistory() {
+            const data = JSON.parse(localStorage.getItem('smokeHistory') || '{}');
+            const historyDiv = document.getElementById('history');
+            historyDiv.innerHTML = '';
+
+            // Pegar as últimas 3 entradas (excluindo hoje)
+            const dates = Object.keys(data).filter(d => d !== today).reverse().slice(0, 3);
+
+            if (dates.length === 0) {
+                historyDiv.innerHTML = '<p class="text-[10px] text-slate-700 italic px-2">Sem histórico ainda.</p>';
+                return;
+            }
+
+            dates.forEach(date => {
+                const item = document.createElement('div');
+                item.className = 'glass px-5 py-3 rounded-2xl flex justify-between items-center';
+                item.innerHTML = `
+                    <span class="text-xs font-bold text-slate-400">${date}</span>
+                    <span class="font-black text-rose-500">${data[date]} cigs</span>
+                `;
+                historyDiv.appendChild(item);
+            });
+        }
+    </script>
+</body>
+</html>
